@@ -10,9 +10,6 @@ use Illuminate\View\View;
 
 class PelangganController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
         $pelanggans = Pelanggan::query()
@@ -22,26 +19,16 @@ class PelangganController extends Controller
             ->latest()->paginate(10)->withQueryString();
 
         $totalPelanggan = Pelanggan::count();
-        $ringkasan = [
-            'total' => $totalPelanggan,
-            'aktif' => Pelanggan::where('status', 'Aktif')->count(),
-            'tidak_aktif' => Pelanggan::where('status', 'Tidak Aktif')->count(),
-        ];
+        $ringkasan = ['total' => $totalPelanggan, 'aktif' => Pelanggan::where('status', 'Aktif')->count(), 'tidak_aktif' => Pelanggan::where('status', 'Tidak Aktif')->count()];
 
         return view('pelanggan.index', compact('pelanggans', 'ringkasan', 'totalPelanggan'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('pelanggan.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
@@ -51,9 +38,6 @@ class PelangganController extends Controller
         return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Pelanggan $pelanggan): View
     {
         $pelanggan->load(['pemesanan.lapangan', 'pemesanan.pelatih']);
@@ -62,17 +46,11 @@ class PelangganController extends Controller
         return view('pelanggan.show', compact('pelanggan', 'semuaPelanggan'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Pelanggan $pelanggan): View
     {
         return view('pelanggan.edit', compact('pelanggan'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Pelanggan $pelanggan): RedirectResponse
     {
         $pelanggan->update($request->validate($this->rules($pelanggan)));
@@ -80,9 +58,6 @@ class PelangganController extends Controller
         return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Pelanggan $pelanggan): RedirectResponse
     {
         if ($pelanggan->pemesanan()->exists()) {

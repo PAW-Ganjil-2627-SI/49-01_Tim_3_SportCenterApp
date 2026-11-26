@@ -17,9 +17,6 @@ use Illuminate\View\View;
 
 class PemesananController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
         $pemesanan = Pemesanan::with(['pelanggan', 'lapangan', 'pelatih'])
@@ -29,17 +26,11 @@ class PemesananController extends Controller
         return view('pemesanan.index', array_merge(compact('pemesanan'), $this->formData()));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('pemesanan.create', $this->formData());
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
@@ -48,9 +39,7 @@ class PemesananController extends Controller
         return DB::transaction(function () use ($request, $data) {
             $durasi = $this->durationHours($data['jam_mulai'], $data['jam_selesai']);
             $lapanganCost = $durasi * (int) config('sportcenter.tarif_lapangan_per_jam');
-            $pelatihCost = $data['pelatih_id']
-                ? $durasi * (int) config('sportcenter.tarif_pelatih_per_jam')
-                : 0;
+            $pelatihCost = $data['pelatih_id'] ? $durasi * (int) config('sportcenter.tarif_pelatih_per_jam') : 0;
 
             $pemesanan = Pemesanan::create(array_merge($data, [
                 'biaya_lapangan' => $lapanganCost,
@@ -67,11 +56,7 @@ class PemesananController extends Controller
 
                 $alat = AlatOlahraga::findOrFail($alatId);
                 $subtotal = $jumlah * (int) $alat->tarif_sewa;
-                $pemesanan->alat()->attach($alatId, [
-                    'jumlah' => $jumlah,
-                    'tarif_saat_sewa' => $alat->tarif_sewa,
-                    'subtotal' => $subtotal,
-                ]);
+                $pemesanan->alat()->attach($alatId, ['jumlah' => $jumlah, 'tarif_saat_sewa' => $alat->tarif_sewa, 'subtotal' => $subtotal]);
                 $alatTotal += $subtotal;
             }
 
@@ -81,9 +66,6 @@ class PemesananController extends Controller
         });
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Pemesanan $pemesanan): View
     {
         $pemesanan->load(['pelanggan', 'lapangan', 'pelatih', 'alat']);
@@ -91,9 +73,6 @@ class PemesananController extends Controller
         return view('pemesanan.show', compact('pemesanan'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Pemesanan $pemesanan): View
     {
         $pemesanan->load('alat');
@@ -101,9 +80,6 @@ class PemesananController extends Controller
         return view('pemesanan.edit', array_merge($this->formData(), compact('pemesanan')));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Pemesanan $pemesanan): RedirectResponse
     {
         $data = $request->validate($this->rules(true));
@@ -112,9 +88,6 @@ class PemesananController extends Controller
         return redirect()->route('pemesanan.index')->with('success', 'Status pemesanan berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Pemesanan $pemesanan): RedirectResponse
     {
         $pemesanan->delete();
@@ -163,9 +136,7 @@ class PemesananController extends Controller
             ->exists();
 
         if ($bentrok) {
-            throw ValidationException::withMessages([
-                'jam_mulai' => 'Lapangan bentrok dengan pemesanan pada waktu tersebut.',
-            ]);
+            throw ValidationException::withMessages(['jam_mulai' => 'Lapangan bentrok dengan pemesanan pada waktu tersebut.']);
         }
     }
 

@@ -10,9 +10,6 @@ use Illuminate\View\View;
 
 class AlatOlahragaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
         $alat = AlatOlahraga::query()
@@ -23,17 +20,11 @@ class AlatOlahragaController extends Controller
         return view('alat.index', compact('alat'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('alat.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request): RedirectResponse
     {
         AlatOlahraga::create($request->validate($this->rules()));
@@ -41,25 +32,13 @@ class AlatOlahragaController extends Controller
         return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
+    public function show(string $id) {}
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(AlatOlahraga $alat): View
     {
         return view('alat.edit', compact('alat'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, AlatOlahraga $alat): RedirectResponse
     {
         $alat->update($request->validate($this->rules($alat)));
@@ -67,9 +46,6 @@ class AlatOlahragaController extends Controller
         return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(AlatOlahraga $alat): RedirectResponse
     {
         if ($alat->pemesanan()->exists()) {

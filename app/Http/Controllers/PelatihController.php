@@ -10,9 +10,6 @@ use Illuminate\View\View;
 
 class PelatihController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
         $pelatih = Pelatih::query()
@@ -23,17 +20,11 @@ class PelatihController extends Controller
         return view('pelatih.index', compact('pelatih'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('pelatih.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request): RedirectResponse
     {
         Pelatih::create($request->validate($this->rules()));
@@ -41,25 +32,13 @@ class PelatihController extends Controller
         return redirect()->route('pelatih.index')->with('success', 'Pelatih berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
+    public function show(string $id) {}
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Pelatih $pelatih): View
     {
         return view('pelatih.edit', compact('pelatih'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Pelatih $pelatih): RedirectResponse
     {
         $pelatih->update($request->validate($this->rules($pelatih)));
@@ -67,9 +46,6 @@ class PelatihController extends Controller
         return redirect()->route('pelatih.index')->with('success', 'Pelatih berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Pelatih $pelatih): RedirectResponse
     {
         if ($pelatih->pemesanan()->exists()) {
