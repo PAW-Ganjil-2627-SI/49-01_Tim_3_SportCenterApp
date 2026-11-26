@@ -134,3 +134,4 @@ function enhanceSelect(select) {
 }
 
 document.querySelectorAll('select').forEach(enhanceSelect);
+import './bootstrap';
