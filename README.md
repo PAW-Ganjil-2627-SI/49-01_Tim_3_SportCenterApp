@@ -2,12 +2,29 @@
 
 Aplikasi Laravel untuk mengelola lapangan, alat olahraga, pelatih, pelanggan, dan pemesanan.
 
-## Role
+## Fitur
 
-- **Admin:** CRUD semua modul dan mengubah status pemesanan.
-- **User:** melihat dashboard dan data tanpa akses tambah, edit, atau hapus.
+- Login administrator
+- CRUD lapangan dan upload gambar
+- CRUD alat olahraga
+- CRUD pelatih dan status lisensi
+- CRUD pelanggan dan status keanggotaan
+- CRUD serta status pemesanan
+- Perhitungan biaya lapangan, pelatih, dan alat
+- Filter pencarian dan paginasi
+- Tampilan terang dan gelap
+- Penyimpanan gambar melalui Laravel Storage
 
 ## Persiapan
+
+1. Pastikan Laragon, MySQL, PHP 8.3, Composer, dan Node.js aktif.
+2. Buat database MySQL:
+
+```sql
+CREATE DATABASE db_sport_center;
+```
+
+3. Jalankan perintah berikut:
 
 ```bash
 composer install
@@ -20,14 +37,12 @@ npm run build
 php artisan serve
 ```
 
-Pastikan MySQL telah aktif dan database `db_sport_center` tersedia.
+## Akun Seeder
 
-## Akun Seeder Lokal
+- Email: `admin@sportcenter.test`
+- Password: `password`
 
-- Admin: `admin@sportcenter.test` / `password`
-- User: `user@sportcenter.test` / `password`
-
-Akun dapat diubah melalui variabel `SEED_ADMIN_*` dan `SEED_USER_*` di `.env`.
+Akun dapat diubah melalui  `SEED_ADMIN_*` di file `.env`.
 
 ## Pengujian
 
@@ -35,4 +50,4 @@ Akun dapat diubah melalui variabel `SEED_ADMIN_*` dan `SEED_USER_*` di `.env`.
 php artisan test
 npm run build
 vendor/bin/pint --dirty --format agent
-```
+``` 
