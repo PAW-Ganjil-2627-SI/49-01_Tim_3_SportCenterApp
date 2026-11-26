@@ -12,14 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pelanggan', function (Blueprint $table) {
-        $table->id();
-        $table->string('nama');
-        $table->string('telepon');
-        $table->string('email')->nullable();
-        $table->enum('level_member', ['Basic', 'Gold', 'VIP']);
-        $table->enum('status', ['Aktif', 'Tidak Aktif'])
-            ->default('Aktif');
-        $table->timestamps();
+            $table->id();
+            $table->string('nama');
+            $table->string('telepon');
+            $table->string('email')->nullable()->unique();
+            $table->enum('level_member', ['Basic', 'Gold', 'VIP'])->default('Basic');
+            $table->enum('status', ['Aktif', 'Tidak Aktif'])->default('Aktif');
+            $table->timestamps();
         });
     }
 
@@ -28,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pelanggans');
+        Schema::dropIfExists('pelanggan');
     }
 };
