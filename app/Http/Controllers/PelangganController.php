@@ -2,137 +2,91 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Pelanggan;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class PelangganController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        $query = Pelanggan::query();
+        $pelanggans = Pelanggan::query()
+            ->when($request->filled('cari'), fn ($q) => $q->where('nama', 'like', '%'.$request->cari.'%'))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('level_member'), fn ($q) => $q->where('level_member', $request->level_member))
+            ->latest()->paginate(10)->withQueryString();
 
-        if ($request->filled('cari')) {
-            $query->where('nama', 'like', '%' . $request->cari . '%');
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('level_member')) {
-            $query->where('level_member', $request->level_member);
-        }
-
-        $pelanggans = $query->get();
         $totalPelanggan = Pelanggan::count();
+        $ringkasan = ['total' => $totalPelanggan, 'aktif' => Pelanggan::where('status', 'Aktif')->count(), 'tidak_aktif' => Pelanggan::where('status', 'Tidak Aktif')->count()];
 
-        return view(
-            'pelanggan.index',compact('pelanggans', 'totalPelanggan')
-        );
+        return view('pelanggan.index', compact('pelanggans', 'ringkasan', 'totalPelanggan'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
         return view('pelanggan.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-   public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'nama' => 'required|string|max:255',
-            'telepon' => 'required|string|max:20',
-            'email' => 'required|email|max:255',
-            'level_member' => 'required|in:Basic,Gold,VIP',
-        ]);
-
+        $data = $request->validate($this->rules());
         $data['status'] = 'Aktif';
-
         Pelanggan::create($data);
 
-        return redirect()
-            ->route('pelanggan.index')
-            ->with('success', 'Pelanggan berhasil ditambahkan.');
+        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(Pelanggan $pelanggan): View
     {
-        $pelanggan = Pelanggan::findOrFail($id);
-        $semuaPelanggan = Pelanggan::all();
+        $pelanggan->load(['pemesanan.lapangan', 'pemesanan.pelatih']);
+        $semuaPelanggan = Pelanggan::orderBy('nama')->get();
 
-        return view(
-            'pelanggan.show',
-            compact('pelanggan', 'semuaPelanggan')
-        );
+        return view('pelanggan.show', compact('pelanggan', 'semuaPelanggan'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(Pelanggan $pelanggan): View
     {
-        $pelanggan = Pelanggan::findOrFail($id);
-
         return view('pelanggan.edit', compact('pelanggan'));
     }
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+
+    public function update(Request $request, Pelanggan $pelanggan): RedirectResponse
     {
-        $data = $request->validate([
-            'nama' => 'required|string|max:255',
-            'telepon' => 'required|string|max:20',
-            'email' => 'nullable|email|max:255',
-            'level_member' => 'required|in:Basic,Gold,VIP',
-        ]);
+        $pelanggan->update($request->validate($this->rules($pelanggan)));
 
-        $pelanggan = Pelanggan::findOrFail($id);
-        $pelanggan->update($data);
-
-        return redirect()
-            ->route('pelanggan.index')
-            ->with('success', 'Data pelanggan berhasil diperbarui.');
+        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Pelanggan $pelanggan): RedirectResponse
     {
-        $pelanggan = Pelanggan::findOrFail($id);
+        if ($pelanggan->pemesanan()->exists()) {
+            return back()->with('error', 'Pelanggan masih memiliki pemesanan, tidak bisa dihapus.');
+        }
         $pelanggan->delete();
 
-        return redirect()
-            ->route('pelanggan.index')
-            ->with('success', 'Pelanggan berhasil dihapus.');
+        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil dihapus.');
     }
 
-    public function toggleStatus(string $id)
+    public function toggleStatus(Pelanggan $pelanggan): RedirectResponse
     {
-        $pelanggan = Pelanggan::findOrFail($id);
+        $pelanggan->update(['status' => $pelanggan->status === 'Aktif' ? 'Tidak Aktif' : 'Aktif']);
 
-        $statusBaru = $pelanggan->status === 'Aktif'
-            ? 'Tidak Aktif'
-            : 'Aktif';
+        return redirect()->route('pelanggan.index')->with('success', 'Status pelanggan berhasil diperbarui.');
+    }
 
-        $pelanggan->update([
-            'status' => $statusBaru,
-        ]);
+    private function rules(?Pelanggan $pelanggan = null): array
+    {
+        $emailRule = Rule::unique('pelanggan', 'email');
+        if ($pelanggan) {
+            $emailRule->ignore($pelanggan);
+        }
 
-        return redirect()
-            ->route('pelanggan.index')
-            ->with('success', 'Status pelanggan berhasil diperbarui.');
+        return [
+            'nama' => ['required', 'string', 'max:255'],
+            'telepon' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255', $emailRule],
+            'level_member' => ['required', Rule::in(Pelanggan::LEVEL)],
+        ];
     }
 }

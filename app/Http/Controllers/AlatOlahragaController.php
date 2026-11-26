@@ -3,96 +3,72 @@
 namespace App\Http\Controllers;
 
 use App\Models\AlatOlahraga;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class AlatOlahragaController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $alat = AlatOlahraga::all();
+        $alat = AlatOlahraga::query()
+            ->when($request->filled('cari'), fn ($q) => $q->where('nama_alat', 'like', '%'.$request->cari.'%'))
+            ->when($request->filled('kondisi'), fn ($q) => $q->where('kondisi', $request->kondisi))
+            ->latest('id')->paginate(10)->withQueryString();
 
-        $totalJenis = AlatOlahraga::distinct()
-            ->count('jenis_alat');
-
-        $totalBaik = AlatOlahraga::where('kondisi', 'Baik')
-            ->count();
-
-        $totalPerbaikan = AlatOlahraga::where(
-            'kondisi',
-            'Perlu Perbaikan'
-        )->count();
-
-        return view('alat.index', compact(
-            'alat',
-            'totalJenis',
-            'totalBaik',
-            'totalPerbaikan'
-        ));
+        return view('alat.index', compact('alat'));
     }
 
-    public function create()
+    public function create(): View
     {
         return view('alat.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'kode_alat' => 'required|unique:alat_olahraga,kode_alat',
-            'nama_alat' => 'required',
-            'jenis_alat' => 'required',
-            'kondisi' => 'required',
-            'tarif_sewa' => 'required|numeric|min:0',
-        ]);
+        AlatOlahraga::create($request->validate($this->rules()));
 
-        AlatOlahraga::create($request->only([
-            'kode_alat',
-            'nama_alat',
-            'jenis_alat',
-            'kondisi',
-            'tarif_sewa',
-        ]));
-
-        return redirect('/')
-            ->with('success', 'Alat olahraga berhasil ditambahkan!');
+        return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil ditambahkan.');
     }
 
-    public function edit($id)
-    {
-        $alat = AlatOlahraga::findOrFail($id);
+    public function show(string $id) {}
 
+    public function edit(AlatOlahraga $alat): View
+    {
         return view('alat.edit', compact('alat'));
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, AlatOlahraga $alat): RedirectResponse
     {
-        $alat = AlatOlahraga::findOrFail($id);
+        $alat->update($request->validate($this->rules($alat)));
 
-        $request->validate([
-            'kode_alat' => 'required|unique:alat_olahraga,kode_alat,' . $id,
-            'nama_alat' => 'required',
-            'jenis_alat' => 'required',
-            'kondisi' => 'required',
-            'tarif_sewa' => 'required|numeric|min:0',
-        ]);
-
-        $alat->update($request->only([
-            'kode_alat',
-            'nama_alat',
-            'jenis_alat',
-            'kondisi',
-            'tarif_sewa',
-        ]));
-
-        return redirect('/')
-            ->with('success', 'Data alat berhasil diperbarui!');
+        return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil diperbarui.');
     }
 
-    public function destroy($id)
+    public function destroy(AlatOlahraga $alat): RedirectResponse
     {
-        $alat = AlatOlahraga::findOrFail($id);
+        if ($alat->pemesanan()->exists()) {
+            return back()->with('error', 'Alat masih digunakan dalam pemesanan, tidak bisa dihapus.');
+        }
         $alat->delete();
-        return redirect('/')
-            ->with('success', 'Data alat berhasil dihapus!');
+
+        return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil dihapus.');
+    }
+
+    private function rules(?AlatOlahraga $alat = null): array
+    {
+        $kode = Rule::unique('alat_olahraga', 'kode_alat');
+        if ($alat) {
+            $kode->ignore($alat);
+        }
+
+        return [
+            'kode_alat' => ['required', 'string', 'max:255', $kode],
+            'nama_alat' => ['required', 'string', 'max:255'],
+            'jenis_alat' => ['required', 'string', 'max:255'],
+            'kondisi' => ['required', Rule::in(AlatOlahraga::KONDISI)],
+            'tarif_sewa' => ['required', 'integer', 'min:0'],
+        ];
     }
 }

@@ -3,72 +3,88 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lapangan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class LapanganController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        // Mengurutkan berdasarkan primary key id_lapangan
-        $lapangans = Lapangan::orderBy('id_lapangan', 'desc')->get();
-        $summary = [
-            'total' => $lapangans->count(),
-            'available' => $lapangans->where('status_lapangan', 'Baik')->count(),
-            'maintenance' => $lapangans->where('status_lapangan', 'Perbaikan')->count(),
+        $lapangan = Lapangan::query()
+            ->when($request->filled('cari'), fn ($q) => $q->where('nama_lapangan', 'like', '%'.$request->cari.'%'))
+            ->when($request->filled('status'), fn ($q) => $q->where('status_lapangan', $request->status))
+            ->latest('id_lapangan')->paginate(10)->withQueryString();
+
+        $ringkasan = [
+            'total' => Lapangan::count(),
+            'baik' => Lapangan::where('status_lapangan', 'Baik')->count(),
+            'perbaikan' => Lapangan::where('status_lapangan', 'Perbaikan')->count(),
         ];
 
-        return view('lapangan.index', compact('lapangans', 'summary'));
+        return view('lapangan.index', compact('lapangan', 'ringkasan'));
     }
 
-    public function create()
+    public function create(): View
     {
         return view('lapangan.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'nama_lapangan' => 'required|string|max:255',
-            'jenis_permukaan' => 'required|string|max:255',
-            'ukuran' => 'required|string|max:255',
-            'status_lapangan' => 'required|string|max:50',
-        ]);
+        $data = $request->validate($this->rules());
+        if ($request->hasFile('gambar')) {
+            $data['gambar'] = $request->file('gambar')->store('lapangan', 'public');
+        }
+        Lapangan::create($data);
 
-        Lapangan::create($request->all());
-
-        return redirect()->route('lapangan.index')
-            ->with('success', 'Data lapangan berhasil ditambahkan!');
+        return redirect()->route('lapangan.index')->with('success', 'Lapangan berhasil ditambahkan.');
     }
 
-    public function edit($id)
-    {
-        $lapangan = Lapangan::where('id_lapangan', $id)->firstOrFail();
+    public function show(string $id) {}
 
+    public function edit(Lapangan $lapangan): View
+    {
         return view('lapangan.edit', compact('lapangan'));
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, Lapangan $lapangan): RedirectResponse
     {
-        $request->validate([
-            'nama_lapangan' => 'required|string|max:255',
-            'jenis_permukaan' => 'required|string|max:255',
-            'ukuran' => 'required|string|max:255',
-            'status_lapangan' => 'required|string|max:50',
-        ]);
+        $data = $request->validate($this->rules());
+        if ($request->hasFile('gambar')) {
+            if ($lapangan->gambar) {
+                Storage::disk('public')->delete($lapangan->gambar);
+            }
+            $data['gambar'] = $request->file('gambar')->store('lapangan', 'public');
+        }
+        $lapangan->update($data);
 
-        $lapangan = Lapangan::where('id_lapangan', $id)->firstOrFail();
-        $lapangan->update($request->all());
-
-        return redirect()->route('lapangan.index')
-            ->with('success', 'Data lapangan berhasil diperbarui!');
+        return redirect()->route('lapangan.index')->with('success', 'Lapangan berhasil diperbarui.');
     }
 
-    public function destroy($id)
+    public function destroy(Lapangan $lapangan): RedirectResponse
     {
-        $lapangan = Lapangan::where('id_lapangan', $id)->firstOrFail();
+        if ($lapangan->pemesanan()->exists()) {
+            return back()->with('error', 'Lapangan masih dipakai pemesanan, tidak bisa dihapus.');
+        }
+        if ($lapangan->gambar) {
+            Storage::disk('public')->delete($lapangan->gambar);
+        }
         $lapangan->delete();
 
-        return redirect()->route('lapangan.index')
-            ->with('success', 'Data lapangan berhasil dihapus!');
+        return redirect()->route('lapangan.index')->with('success', 'Lapangan berhasil dihapus.');
+    }
+
+    private function rules(): array
+    {
+        return [
+            'nama_lapangan' => ['required', 'string', 'max:255'],
+            'jenis_permukaan' => ['required', 'string', 'max:255'],
+            'ukuran' => ['nullable', 'string', 'max:255'],
+            'status_lapangan' => ['required', Rule::in(Lapangan::STATUS)],
+            'gambar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+        ];
     }
 }

@@ -21,4 +21,9 @@ class ExampleTest extends TestCase
 
         $response->assertRedirectToRoute('login');
     }
+
+    public function test_guest_root_redirects_to_login(): void
+    {
+        $this->get('/')->assertRedirectToRoute('login');
+    }
 }

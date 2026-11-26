@@ -28,8 +28,6 @@
             </label>
             <button type="submit" class="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-500">Masuk</button>
         </form>
-
-        <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">Belum memiliki akun? <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Daftar</a></p>
     </main>
 </body>
 </html>
