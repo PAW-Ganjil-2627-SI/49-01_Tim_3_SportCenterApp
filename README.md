@@ -10,10 +10,7 @@ Aplikasi Laravel untuk mengelola lapangan, alat olahraga, pelatih, pelanggan, da
 - CRUD pelatih dan status lisensi
 - CRUD pelanggan dan status keanggotaan
 - CRUD serta status pemesanan
-- Perhitungan biaya lapangan, pelatih, dan alat
-- Filter pencarian dan paginasi
-- Tampilan terang dan gelap
-- Penyimpanan gambar melalui Laravel Storage
+
 
 ## Persiapan
 
