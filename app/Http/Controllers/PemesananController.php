@@ -34,12 +34,21 @@ class PemesananController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
-        $this->validateAvailability($request);
+        $alatInput = $data['alat'] ?? [];
+        unset($data['alat']);
 
-        return DB::transaction(function () use ($request, $data) {
+        $jamMulai = Carbon::createFromFormat('H:i', $data['jam_mulai'])->format('H:i:s');
+        $jamSelesai = Carbon::createFromFormat('H:i', $data['jam_selesai'])->format('H:i:s');
+        $data['jam_mulai'] = $jamMulai;
+        $data['jam_selesai'] = $jamSelesai;
+
+        $this->validateAvailability($data);
+        $selectedAlat = $this->resolveSelectedAlat($alatInput);
+
+        return DB::transaction(function () use ($data, $selectedAlat) {
             $durasi = $this->durationHours($data['jam_mulai'], $data['jam_selesai']);
             $lapanganCost = $durasi * (int) config('sportcenter.tarif_lapangan_per_jam');
-            $pelatihCost = $data['pelatih_id'] ? $durasi * (int) config('sportcenter.tarif_pelatih_per_jam') : 0;
+            $pelatihCost = ! empty($data['pelatih_id']) ? $durasi * (int) config('sportcenter.tarif_pelatih_per_jam') : 0;
 
             $pemesanan = Pemesanan::create(array_merge($data, [
                 'biaya_lapangan' => $lapanganCost,
@@ -48,15 +57,13 @@ class PemesananController extends Controller
             ]));
 
             $alatTotal = 0;
-            foreach ($request->input('alat', []) as $alatId => $jumlah) {
-                $jumlah = (int) $jumlah;
-                if ($jumlah < 1) {
-                    continue;
-                }
-
-                $alat = AlatOlahraga::findOrFail($alatId);
-                $subtotal = $jumlah * (int) $alat->tarif_sewa;
-                $pemesanan->alat()->attach($alatId, ['jumlah' => $jumlah, 'tarif_saat_sewa' => $alat->tarif_sewa, 'subtotal' => $subtotal]);
+            foreach ($selectedAlat as $item) {
+                $subtotal = $item['jumlah'] * (int) $item['alat']->tarif_sewa;
+                $pemesanan->alat()->attach($item['alat']->id, [
+                    'jumlah' => $item['jumlah'],
+                    'tarif_saat_sewa' => $item['alat']->tarif_sewa,
+                    'subtotal' => $subtotal,
+                ]);
                 $alatTotal += $subtotal;
             }
 
@@ -115,35 +122,75 @@ class PemesananController extends Controller
         }
 
         return [
-            'pelanggan_id' => ['required', 'exists:pelanggan,id'],
-            'id_lapangan' => ['required', 'exists:lapangan,id_lapangan'],
-            'pelatih_id' => ['nullable', 'exists:pelatihs,id'],
+            'pelanggan_id' => ['required', Rule::exists('pelanggan', 'id')->where('status', 'Aktif')],
+            'id_lapangan' => ['required', Rule::exists('lapangan', 'id_lapangan')->where('status_lapangan', 'Baik')],
+            'pelatih_id' => ['nullable', Rule::exists('pelatihs', 'id')->where('status_lisensi', 'Aktif')],
             'tanggal' => ['required', 'date', 'after_or_equal:today'],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'status' => ['required', Rule::in(Pemesanan::STATUS)],
             'catatan' => ['nullable', 'string'],
+            'alat' => ['nullable', 'array'],
+            'alat.*' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
-    private function validateAvailability(Request $request): void
+    private function validateAvailability(array $data): void
     {
-        $bentrok = Pemesanan::where('id_lapangan', $request->id_lapangan)
-            ->whereDate('tanggal', $request->tanggal)
+        $bentrokLapangan = Pemesanan::where('id_lapangan', $data['id_lapangan'])
+            ->whereDate('tanggal', $data['tanggal'])
             ->where('status', '!=', 'Dibatalkan')
-            ->where('jam_mulai', '<', $request->jam_selesai)
-            ->where('jam_selesai', '>', $request->jam_mulai)
+            ->where('jam_mulai', '<', $data['jam_selesai'])
+            ->where('jam_selesai', '>', $data['jam_mulai'])
             ->exists();
 
-        if ($bentrok) {
+        if ($bentrokLapangan) {
             throw ValidationException::withMessages(['jam_mulai' => 'Lapangan bentrok dengan pemesanan pada waktu tersebut.']);
         }
+
+        if (! empty($data['pelatih_id'])) {
+            $bentrokPelatih = Pemesanan::where('pelatih_id', $data['pelatih_id'])
+                ->whereDate('tanggal', $data['tanggal'])
+                ->where('status', '!=', 'Dibatalkan')
+                ->where('jam_mulai', '<', $data['jam_selesai'])
+                ->where('jam_selesai', '>', $data['jam_mulai'])
+                ->exists();
+
+            if ($bentrokPelatih) {
+                throw ValidationException::withMessages(['pelatih_id' => 'Pelatih bentrok dengan pemesanan pada waktu tersebut.']);
+            }
+        }
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $alatInput
+     * @return list<array{alat: AlatOlahraga, jumlah: int}>
+     */
+    private function resolveSelectedAlat(array $alatInput): array
+    {
+        $selected = [];
+
+        foreach ($alatInput as $alatId => $jumlah) {
+            $jumlah = (int) $jumlah;
+            if ($jumlah < 1) {
+                continue;
+            }
+
+            $alat = AlatOlahraga::whereKey($alatId)->where('kondisi', 'Baik')->first();
+            if (! $alat) {
+                throw ValidationException::withMessages(['alat' => 'Alat olahraga yang dipilih tidak tersedia atau perlu perbaikan.']);
+            }
+
+            $selected[] = ['alat' => $alat, 'jumlah' => $jumlah];
+        }
+
+        return $selected;
     }
 
     private function durationHours(string $mulai, string $selesai): float
     {
-        $mulaiTime = Carbon::createFromFormat('H:i', $mulai);
-        $selesaiTime = Carbon::createFromFormat('H:i', $selesai);
+        $mulaiTime = Carbon::createFromFormat('H:i:s', $mulai);
+        $selesaiTime = Carbon::createFromFormat('H:i:s', $selesai);
 
         return max(0.5, $mulaiTime->diffInMinutes($selesaiTime) / 60);
     }

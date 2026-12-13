@@ -3,15 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+        } else {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <title>Masuk - Sistem Pelanggan</title>
+    <title>Masuk - Sport Center</title>
 </head>
 
 <body class="flex min-h-screen items-center justify-center bg-gray-100 p-4 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
     <main class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-xl dark:border-gray-800 dark:bg-gray-900">
-        <p class="text-sm font-semibold uppercase text-indigo-600 dark:text-indigo-400">Sistem Pelanggan</p>
+        <p class="text-sm font-semibold uppercase text-indigo-600 dark:text-indigo-400">Sport Center</p>
         <h1 class="mt-2 text-2xl font-bold">Masuk ke akun</h1>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Gunakan email dan password akun Anda.</p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Gunakan akun administrator untuk mengelola Sport Center.</p>
 
         <form action="{{ route('login.store') }}" method="POST" class="mt-6 space-y-5">
             @csrf

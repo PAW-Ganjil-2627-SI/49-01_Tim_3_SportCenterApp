@@ -20,14 +20,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::resource('lapangan', LapanganController::class);
-    Route::resource('alat', AlatOlahragaController::class);
-    Route::resource('pelatih', PelatihController::class);
+    Route::resource('lapangan', LapanganController::class)->except(['show']);
+    Route::resource('alat', AlatOlahragaController::class)->except(['show']);
+    Route::resource('pelatih', PelatihController::class)->except(['show']);
     Route::resource('pelanggan', PelangganController::class);
     Route::patch('pelanggan/{pelanggan}/toggle-status', [PelangganController::class, 'toggleStatus'])->name('pelanggan.toggleStatus');
     Route::resource('pemesanan', PemesananController::class);
-});
-
-Route::get('api/pelanggan', function() {
-    return \App\Models\Pelanggan::all();
 });

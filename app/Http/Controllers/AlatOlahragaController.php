@@ -32,8 +32,6 @@ class AlatOlahragaController extends Controller
         return redirect()->route('alat.index')->with('success', 'Alat olahraga berhasil ditambahkan.');
     }
 
-    public function show(string $id) {}
-
     public function edit(AlatOlahraga $alat): View
     {
         return view('alat.edit', compact('alat'));

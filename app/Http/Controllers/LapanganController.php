@@ -43,8 +43,6 @@ class LapanganController extends Controller
         return redirect()->route('lapangan.index')->with('success', 'Lapangan berhasil ditambahkan.');
     }
 
-    public function show(string $id) {}
-
     public function edit(Lapangan $lapangan): View
     {
         return view('lapangan.edit', compact('lapangan'));
