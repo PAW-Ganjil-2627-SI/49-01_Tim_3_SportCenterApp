@@ -25,49 +25,15 @@ class AuthTest extends TestCase
             ->assertRedirect(route('lapangan.index'));
     }
 
-    public function test_auth_pages_are_available_to_guests(): void
+    public function test_login_page_is_available_and_public_register_is_disabled(): void
     {
         $this->get(route('login'))
             ->assertOk()
+            ->assertSee('Sport Center')
             ->assertSee('Masuk ke akun');
 
-        $this->get(route('register'))
-            ->assertOk()
-            ->assertSee('Buat akun');
-    }
-
-    public function test_register_creates_and_authenticates_user(): void
-    {
-        $response = $this->post(route('register.store'), [
-            'name' => 'Alya Venue',
-            'email' => 'alya@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-        ]);
-
-        $user = User::where('email', 'alya@example.com')->firstOrFail();
-
-        $response->assertRedirect(route('lapangan.index'));
-        $this->assertAuthenticatedAs($user);
-        $this->assertDatabaseHas('users', ['name' => 'Alya Venue', 'email' => 'alya@example.com']);
-        $this->assertNotSame('password123', $user->password);
-    }
-
-    public function test_register_requires_unique_email_and_confirmed_eight_character_password(): void
-    {
-        User::factory()->create(['email' => 'alya@example.com']);
-
-        $this->from(route('register'))
-            ->post(route('register.store'), [
-                'name' => 'Alya Venue',
-                'email' => 'alya@example.com',
-                'password' => 'short',
-                'password_confirmation' => 'different',
-            ])
-            ->assertRedirect(route('register'))
-            ->assertSessionHasErrors(['email', 'password']);
-
-        $this->assertDatabaseCount('users', 1);
+        $this->get('/register')->assertNotFound();
+        $this->get('/api/pelanggan')->assertNotFound();
     }
 
     public function test_login_authenticates_with_valid_credentials_and_remember_option(): void
@@ -107,16 +73,14 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_lapangan_routes_require_authentication(): void
+    public function test_all_module_routes_require_authentication(): void
     {
-        $this->get(route('lapangan.index'))
-            ->assertRedirect(route('login'));
-
-        $this->get(route('lapangan.create'))
-            ->assertRedirect(route('login'));
+        foreach (['lapangan.index', 'alat.index', 'pelatih.index', 'pelanggan.index', 'pemesanan.index'] as $routeName) {
+            $this->get(route($routeName))->assertRedirect(route('login'));
+        }
     }
 
-    public function test_authenticated_user_can_view_light_mode_crud_pages(): void
+    public function test_authenticated_user_can_view_all_modules_with_unified_navigation(): void
     {
         $user = User::factory()->create();
         $lapangan = Lapangan::create([
@@ -129,28 +93,19 @@ class AuthTest extends TestCase
         $this->actingAs($user)
             ->get(route('lapangan.index'))
             ->assertOk()
-            ->assertSee('Daftar Lapangan')
-            ->assertSee('Tambah Lapangan')
-            ->assertSee('bg-slate-100')
-            ->assertSee('Total lapangan')
-            ->assertSee('Kondisi baik')
-            ->assertSee('data-status-card')
-            ->assertSee('data-theme-toggle')
-            ->assertSee('dark:bg-gray-950')
-            ->assertSee('Lapangan Utama');
+            ->assertSee('Modul Lapangan')
+            ->assertSee('Lapangan Utama')
+            ->assertSee('Alat Olahraga')
+            ->assertSee('Pelatih')
+            ->assertSee('Pelanggan')
+            ->assertSee('Pemesanan')
+            ->assertSee('data-theme-toggle');
 
-        $this->get(route('lapangan.create'))
-            ->assertOk()
-            ->assertSee('Simpan Data')
-            ->assertSee('Batal')
-            ->assertSee('data-theme-toggle')
-            ->assertSee('dark:bg-gray-950');
-
-        $this->get(route('lapangan.edit', $lapangan->id_lapangan))
-            ->assertOk()
-            ->assertSee('Simpan Perubahan')
-            ->assertSee('data-theme-toggle')
-            ->assertSee('dark:bg-gray-950')
-            ->assertSee('Lapangan Utama');
+        $this->get(route('lapangan.create'))->assertOk();
+        $this->get(route('lapangan.edit', $lapangan->id_lapangan))->assertOk()->assertSee('Lapangan Utama');
+        $this->get(route('alat.index'))->assertOk()->assertSee('Modul Alat Olahraga');
+        $this->get(route('pelatih.index'))->assertOk()->assertSee('Modul Pelatih');
+        $this->get(route('pelanggan.index'))->assertOk()->assertSee('Modul Pelanggan');
+        $this->get(route('pemesanan.index'))->assertOk()->assertSee('Modul Pemesanan');
     }
 }

@@ -13,8 +13,22 @@
 
 @section('content')
     <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900">
-        <div class="border-b border-gray-200 px-5 py-5 dark:border-gray-800">
+        <div class="flex flex-col gap-3 border-b border-gray-200 px-5 py-5 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="text-lg font-bold">Daftar Pemesanan</h2>
+            <form method="GET" class="flex items-center gap-2">
+                <select name="status" onchange="this.form.submit()"
+                    class="rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm dark:border-gray-800 dark:bg-gray-950">
+                    <option value="">Semua Status</option>
+                    @foreach (\App\Models\Pemesanan::STATUS as $status)
+                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
+                    @endforeach
+                </select>
+                @if (request()->filled('status'))
+                    <a href="{{ route('pemesanan.index') }}" class="text-xs font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+                        Reset
+                    </a>
+                @endif
+            </form>
         </div>
 
         <div class="overflow-x-auto">

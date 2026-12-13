@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             LapanganSeeder::class,
             PelatihSeeder::class,
             AlatOlahragaSeeder::class,
+            PemesananSeeder::class,
         ]);
     }
 }

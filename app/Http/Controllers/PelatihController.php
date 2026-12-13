@@ -32,8 +32,6 @@ class PelatihController extends Controller
         return redirect()->route('pelatih.index')->with('success', 'Pelatih berhasil ditambahkan.');
     }
 
-    public function show(string $id) {}
-
     public function edit(Pelatih $pelatih): View
     {
         return view('pelatih.edit', compact('pelatih'));
