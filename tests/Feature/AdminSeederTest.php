@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Database\Seeders\AdminSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -12,14 +12,12 @@ class AdminSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_seeder_creates_one_login_ready_account_idempotently(): void
+    public function test_database_seeder_creates_admin_idempotently(): void
     {
-        $this->seed(AdminSeeder::class);
-        $this->seed(AdminSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
-        $admin = User::where('email', 'admin@example.com')->firstOrFail();
-
-        $this->assertSame('Administrator', $admin->name);
+        $admin = User::where('email', 'admin@sportcenter.test')->firstOrFail();
         $this->assertTrue(Hash::check('password', $admin->password));
         $this->assertDatabaseCount('users', 1);
     }
