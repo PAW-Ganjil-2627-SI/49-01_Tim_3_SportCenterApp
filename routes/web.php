@@ -30,4 +30,4 @@ Route::middleware('auth')->group(function () {
 
 Route::get('api/pelanggan', function() {
     return \App\Models\Pelanggan::all();
-};
+});
