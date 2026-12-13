@@ -27,3 +27,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('pelanggan/{pelanggan}/toggle-status', [PelangganController::class, 'toggleStatus'])->name('pelanggan.toggleStatus');
     Route::resource('pemesanan', PemesananController::class);
 });
+Route::get('/api/lapangan', function () {
+    return \App\Models\Lapangan::all();
+});
